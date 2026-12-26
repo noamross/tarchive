@@ -79,9 +79,19 @@ test_that("a result that no layer can take is an error", {
 
 test_that("a missing result is an error that says what to do", {
   local_project()
+  dir.create("_targets/meta", recursive = TRUE)
   expect_error(
     cas_download("abc", "copy", cas_local()),
     "Run the pipeline again"
+  )
+})
+
+test_that("a worker elsewhere says why a result can be missing", {
+  local_project()
+  expect_error(
+    cas_download("abc", "copy", list(cas_local(), cas_local("far"))),
+    'upload = "now"',
+    fixed = TRUE
   )
 })
 
@@ -167,6 +177,7 @@ test_that("a worker without a pipeline beside it does not lose a result", {
 
 test_that("messages say what to do", {
   local_project()
+  dir.create("_targets/meta", recursive = TRUE)
   layers <- list(
     cas_local("near"),
     cas_local("far"),

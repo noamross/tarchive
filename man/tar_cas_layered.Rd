@@ -58,7 +58,7 @@ make are fine.
    \code{upload} \tab Results are sent \tab For \cr
    \code{"after"} \tab at the end of \code{\link[targets:tar_make]{targets::tar_make()}}, also if a target failed \tab most projects \cr
    \code{"background"} \tab by a second process while the pipeline works, the rest at the end \tab long runs, large results \cr
-   \code{"now"} \tab inside each target, which waits for it \tab machines that can stop at any moment \cr
+   \code{"now"} \tab inside each target, which waits for it \tab workers on several computers, machines that can stop at any moment \cr
    \code{"manual"} \tab when you call \code{\link[=cas_push]{cas_push()}} \tab slow or metered connections \cr
 }
 
@@ -67,8 +67,11 @@ What could not be sent waits on a list in the targets store, also if there
 were no credentials. The end of the next run or \code{\link[=cas_push]{cas_push()}} sends it. An
 upload that fails at the end cannot make \code{tar_make()} fail, so call
 \code{\link[=cas_push]{cas_push()}} afterwards where it matters, for example as the last step of a
-GitHub Actions job: it stops with an error if something is left. Workers on
-machines that do not share the targets store send their results at once.
+GitHub Actions job: it stops with an error if something is left.
+
+Workers on computers that do not share the targets store send their results
+at once, and fail if they cannot. For what they read they need
+\code{upload = "now"}: otherwise results that were made elsewhere arrive too late.
 
 If you share the metadata of the pipeline (\verb{_targets/meta/meta}), send the
 results first. Otherwise others build again what they cannot find.

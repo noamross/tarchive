@@ -71,8 +71,7 @@ cas_upload <- function(key, path, layers) {
   if (upload_mode(store, layers) != "now") {
     return(invisible())
   }
-  # A worker on another computer has no metadata. Nobody will read its list.
-  is_listed <- dir.exists(file.path(store, "meta"))
+  is_listed <- has_metadata() # otherwise nobody will read the list
   marks <- vapply(later, \(i) queue_folder(store, layers, i), "")
   problems <- send(
     layers[later],
@@ -198,7 +197,11 @@ cas_download <- function(key, path, layers) {
     unlink(path)
   }
   if (length(advice) == 0) {
-    advice <- "Run the pipeline again: it builds what is missing."
+    advice <- if (length(layers) > 1 && !has_metadata()) {
+      "Another computer may have made it and not sent it yet. With workers on several computers, set `upload = \"now\"` in tar_cas_layered()."
+    } else {
+      "Run the pipeline again: it builds what is missing."
+    }
   }
   cli::cli_abort(c(
     "The result {key} is not available.",
@@ -261,6 +264,11 @@ cas_exists <- function(keys, layers) {
     )
   }
   found
+}
+
+# FALSE for a worker on another computer than the pipeline's
+has_metadata <- function() {
+  dir.exists(file.path(targets::tar_path_store(), "meta"))
 }
 
 # targets also asks for the hash of a whole pattern, for which no layer has a file.

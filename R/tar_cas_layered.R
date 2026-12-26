@@ -33,15 +33,18 @@
 #' |---|---|---|
 #' | `"after"` | at the end of [targets::tar_make()], also if a target failed | most projects |
 #' | `"background"` | by a second process while the pipeline works, the rest at the end | long runs, large results |
-#' | `"now"` | inside each target, which waits for it | machines that can stop at any moment |
+#' | `"now"` | inside each target, which waits for it | workers on several computers, machines that can stop at any moment |
 #' | `"manual"` | when you call [cas_push()] | slow or metered connections |
 #'
 #' What could not be sent waits on a list in the targets store, also if there
 #' were no credentials. The end of the next run or [cas_push()] sends it. An
 #' upload that fails at the end cannot make `tar_make()` fail, so call
 #' [cas_push()] afterwards where it matters, for example as the last step of a
-#' GitHub Actions job: it stops with an error if something is left. Workers on
-#' machines that do not share the targets store send their results at once.
+#' GitHub Actions job: it stops with an error if something is left.
+#'
+#' Workers on computers that do not share the targets store send their results
+#' at once, and fail if they cannot. For what they read they need
+#' `upload = "now"`: otherwise results that were made elsewhere arrive too late.
 #'
 #' If you share the metadata of the pipeline (`_targets/meta/meta`), send the
 #' results first. Otherwise others build again what they cannot find.

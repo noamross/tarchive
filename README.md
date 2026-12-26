@@ -55,12 +55,12 @@ Name the nearest place first. A place that you cannot use where you are is left 
 |---|---|---|
 | `"after"` (default) | at the end of `tar_make()`, also if a target failed | most projects |
 | `"background"` | by another process while the pipeline works, the rest at the end | long runs, large results |
-| `"now"` | inside each target, which waits for it | machines that can stop at any moment |
+| `"now"` | inside each target, which waits for it | workers on several computers, machines that can stop at any moment |
 | `"manual"` | when you call `cas_push()` | slow or metered connections |
 
 What could not be sent stays on a list, for example without a network or without credentials. The end of the next run or `cas_push()` sends it. `cas_status()` shows what each place has.
 
-Workers on other computers send their results at once, whatever `upload` says. They need the same access as the pipeline. If a worker cannot send a result, its target fails, because the result would be lost.
+**With workers on other computers, set `upload = "now"`.** They look for results of other targets as soon as they need them. Their own results they send at once in any case. They need the same access as the pipeline. If a worker cannot send a result, its target fails, because the result would be lost.
 
 ## In GitHub Actions
 
