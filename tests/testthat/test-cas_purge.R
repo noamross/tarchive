@@ -135,6 +135,12 @@ test_that("without the metadata of a pipeline nothing is deleted by mistake", {
   expect_error(cas_purge(cache$layer), "keep")
   expect_error(cas_purge(cache$layer, keep = "elsewhere"), "elsewhere")
   expect_error(cas_purge(cache$layer, keep = character()), "no targets store")
+  # Only the first line, as after a run that was cut off at its start
+  pipeline(tarchive::tar_cas_layered(tarchive::cas_local()), tar_target(x, 1))
+  make()
+  meta <- "_targets/meta/meta"
+  writeLines(readLines(meta)[[1]], meta)
+  expect_error(cas_purge(cache$layer), "keep")
 })
 
 test_that("messages say what would be deleted", {

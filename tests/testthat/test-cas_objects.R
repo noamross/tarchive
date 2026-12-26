@@ -125,6 +125,46 @@ test_that("later layers are asked only for what is missing", {
   expect_equal(asked, "abc")
 })
 
+test_that("without a connection a pipeline goes on with what it has, also with branches", {
+  skip_if_not_installed("paws.storage")
+  local_project()
+  withr::local_envvar(
+    AWS_ACCESS_KEY_ID = "tester",
+    AWS_SECRET_ACCESS_KEY = "not-a-secret"
+  )
+  pipeline(
+    tarchive::tar_cas_layered(
+      tarchive::cas_local(),
+      tarchive::cas_s3("store", endpoint = "http://127.0.0.1:9"),
+      upload = "manual"
+    ),
+    list(tar_target(x, 1:3), tar_target(y, x * 10, pattern = map(x)))
+  )
+  make()
+  make()
+  expect_equal(unique(progress()), "skipped")
+})
+
+test_that("a worker without a pipeline beside it does not lose a result", {
+  local_project()
+  object <- local_object()
+  withr::local_envvar(GITHUB_ACTIONS = "true", ACTIONS_RESULTS_URL = NA)
+  forget()
+  upload <- \(...) {
+    suppressMessages(
+      cas_upload(object$key, object$file, list(cas_local(), ...))
+    )
+  }
+  nowhere <- cas_local("lost/drive")
+  expect_error(upload(nowhere), "lost/drive")
+  expect_error(upload(nowhere, cas_actions_cache()), "Actions cache")
+  expect_warning(upload(nowhere, cas_local("far")), "lost/drive")
+  expect_equal(stored("far"), object$key)
+  # With metadata there is a pipeline that reads the list at its end.
+  dir.create("_targets/meta")
+  expect_warning(upload(nowhere), "tries again")
+})
+
 test_that("messages say what to do", {
   local_project()
   layers <- list(

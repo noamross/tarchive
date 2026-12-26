@@ -57,14 +57,14 @@ test_that("a fault in one of several processes is named, and the rest is sent", 
   local_project()
   keys <- many_waiting()
   local_mocked_bindings(
-    send_file = \(key, file, layer, mark) {
+    send_file = \(key, file, layer, mark, ...) {
       if (key == "0000000000000007") {
         return("no luck")
       }
       if (key == "0000000000000009") {
         quit("no")
       }
-      get("send_file", asNamespace("tarchive"))(key, file, layer, mark)
+      get("send_file", asNamespace("tarchive"))(key, file, layer, mark, ...)
     }
   )
   expect_error(suppressMessages(cas_push()), "no luck.*has ended")
@@ -72,10 +72,41 @@ test_that("a fault in one of several processes is named, and the rest is sent", 
   expect_length(stored("far"), 23)
 })
 
+test_that("a layer that takes nothing is given up after the first file", {
+  local_project()
+  keys <- many_waiting(5)
+  tried <- character()
+  fault <- "httr2_failure"
+  local_mocked_bindings(
+    layer_put = \(layer, key, file) {
+      tried <<- c(tried, key)
+      if (key != keys[[1]]) rlang::abort("no luck", class = fault)
+    }
+  )
+  expect_error(suppressMessages(cas_push()), "4 results.*no luck")
+  expect_equal(tried, keys[1:2])
+  expect_equal(sort(waiting()), keys[-1])
+  # A fault that does not pass can be one of this file.
+  fault <- "http_400"
+  tried <- character()
+  expect_error(suppressMessages(cas_push()), "4 results.*no luck")
+  expect_equal(tried, keys[-1])
+})
+
+test_that("a result that has arrived does not wait any longer, also if the copy here is gone", {
+  local_project()
+  keys <- many_waiting(3)
+  dir.create("far")
+  file.copy(file.path("near", keys[1:2]), "far")
+  unlink(file.path("near", keys[2:3]))
+  expect_error(suppressMessages(cas_push()), "1 result.*does not have it")
+  expect_equal(waiting(), keys[[3]])
+})
+
 test_that("nobody waits for processes that have all ended", {
   local_project()
   keys <- many_waiting()
-  local_mocked_bindings(send_file = \(key, file, layer, mark) quit("no"))
+  local_mocked_bindings(send_file = \(...) quit("no"))
   expect_error(suppressMessages(cas_push()), "25 results.*has ended")
   expect_equal(sort(waiting()), keys)
 })

@@ -108,6 +108,7 @@ test_that("credentials that do not work stop the pipeline", {
   layers <- list(cas_local(), cas_s3("store"))
   expect_error(cas_exists("abc", layers), "TARCHIVE_OFFLINE.*login has expired")
   # A result that is made is safe in the first folder.
+  dir.create("_targets/meta", recursive = TRUE)
   object <- local_object()
   expect_warning(cas_upload(object$key, object$file, layers), "has expired")
   expect_true(file.exists(file.path("_targets/cas", object$key)))
@@ -152,4 +153,20 @@ test_that("a pipeline shares its results through a bucket", {
   make()
   expect_equal(unique(progress()), "skipped")
   expect_equal(targets::tar_read(two), 2)
+})
+
+test_that("corrected credentials count at once", {
+  s3 <- local_s3()
+  local_project()
+  forget()
+  layers <- list(cas_local("near"), cas_s3("store", endpoint = s3$endpoint))
+  object <- local_object()
+  dir.create("near")
+  file.copy(object$file, file.path("near", object$key))
+  queue_add("_targets", layers, 2, object$key)
+  withr::with_envvar(c(AWS_SECRET_ACCESS_KEY = "mistyped"), {
+    expect_error(suppressMessages(cas_push()), "could not be sent")
+  })
+  suppressMessages(cas_push())
+  expect_equal(stored(s3$folder), object$key)
 })

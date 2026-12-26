@@ -23,15 +23,19 @@ Checked at the first version, 2026-12-25.
 
 The marks are on disk because {mirai} keeps its queue in memory: when the process that filled it ends, tasks that have not started are lost.
 
-A worker on another machine has no process of `tar_make()` beside it that would send its results. It knows that because the environment variable `TARCHIVE_PIPELINE` is not set, and sends at once.
+If a layer still has a fault after all attempts for one file, the other files are not tried. They stay on the list. Otherwise a service that is down would hold up the end of `tar_make()` for each of them.
+
+A worker on another machine has no process of `tar_make()` beside it that would send its results. It knows that because the environment variable `TARCHIVE_PIPELINE` is not set, and sends at once. If no other layer takes the result, and there is no metadata of a pipeline either, `cas_upload()` stops: the main process would never hear of the loss.
 
 ## The start and the end of a run
 
-`tar_make()` reads `_targets.R`, which calls `tar_cas_layered()`, which calls `prepare_run()`. That writes `layers.json`, starts the process for `"background"`, and hangs `finish_run()` on the outermost function on R's stack. This function ends together with `tar_make()`, in the process that {targets} starts for it and in your own session. `finish_run()` sends what is left, and then deletes from layers with limits if the run has built something. The metadata is complete by then, so it knows what is in use.
+`tar_make()` reads `_targets.R`, which calls `tar_cas_layered()`, which calls `prepare_run()`. That writes `layers.json`, starts the process for `"background"`, and hangs `finish_run()` on the outermost function of {targets} on R's stack. In your own session that is `tar_make()`, in the process that {targets} starts for it `tar_callr_inner_try()`. Both read the script and run the pipeline. `finish_run()` sends what is left, and then deletes from layers with limits if the run has built something. The metadata is complete by then, so it knows what is in use.
+
+It does neither if the file `meta/process` in the store names another process. Then `_targets.R` had an error, or {targets} refused the run because another process has the pipeline. That process may have results which are not in the metadata yet.
 
 ## A result on its way back
 
-{targets} asks once per process which keys exist (`cas_exists()`). It asks the first layer, then the next one for what is missing. Files that it finds in the first folder get a new time, which counts as use for limits. `cas_download()` takes the first copy that it finds, compares its hash with the key, and keeps a copy in the first layer.
+{targets} asks once per process which keys exist (`cas_exists()`). It asks the first layer, then the next one for what is missing. It leaves out the hashes of whole patterns, which {targets} asks for although no layer has a file for them. So a pipeline that has everything in the first folder needs no connection. Files that it finds in the first folder get a new time, which counts as use for limits. `cas_download()` takes the first copy that it finds, compares its hash with the key, and keeps a copy in the first layer.
 
 ## Where files come from
 

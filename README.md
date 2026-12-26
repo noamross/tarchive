@@ -60,6 +60,8 @@ Name the nearest place first. A place that you cannot use where you are is left 
 
 What could not be sent stays on a list, for example without a network or without credentials. The end of the next run or `cas_push()` sends it. `cas_status()` shows what each place has.
 
+Workers on other computers send their results at once, whatever `upload` says. They need the same access as the pipeline. If a worker cannot send a result, its target fails, because the result would be lost.
+
 ## In GitHub Actions
 
 ```yaml

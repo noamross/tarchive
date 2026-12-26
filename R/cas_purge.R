@@ -150,7 +150,7 @@ keys_in_use <- function(store, call = rlang::caller_env()) {
     cli::cli_abort(
       call = call,
       c(
-        "There is no targets store in {.file {store}}, so it is unknown which results are in use.",
+        "{.file {store}} has no metadata of a pipeline, so it is unknown which results are in use.",
         i = "Name the stores of your pipelines in {.arg keep}, or set {.code keep = NULL} to protect nothing."
       )
     )

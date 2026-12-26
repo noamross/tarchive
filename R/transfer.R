@@ -46,7 +46,8 @@ passing_faults <- c(
   "http_408",
   "http_429",
   "http_500", # {paws}: all from 500 to 599
-  paste0("http_error_", c(500, 502, 503, 504)) # {gh}
+  paste0("http_error_", c(500, 502, 503, 504)), # {gh}
+  paste0("httr2_http_", c(408, 429, 500, 502, 503, 504)) # after all attempts of http_request()
 )
 
 # Requests that no package makes: the cache of GitHub Actions, and files with a public address.

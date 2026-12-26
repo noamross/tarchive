@@ -62,49 +62,43 @@ push_layer <- function(entry, store, skip) {
     return(answer(0, why_not(entry$layer), n))
   }
 
-  folder <- local_folder(entry$near, store)
-  there <- file.exists(file.path(folder, keys))
-  if (!all(there)) {
-    # Results that no target uses any more can have been deleted. If others are not there,
-    # something is wrong, for example a drive that is not connected.
-    used <- keys_in_metadata(store) %||% keys
-    unlink(file.path(entry$folder, setdiff(keys[!there], used)))
-    lost <- answer(
-      0,
-      paste("the folder", folder, "does not have it"),
-      length(intersect(keys[!there], used))
-    )
-    keys <- keys[there]
-  } else {
-    lost <- answer(0)
-  }
-
   known <- tryCatch(layer_has(entry$layer, keys), error = conditionMessage)
   if (is.character(known)) {
-    failed <- answer(0, known, length(keys))
-  } else {
-    unlink(file.path(entry$folder, keys[known]))
-    keys <- keys[!known]
-    files <- file.path(folder, keys)
-    if (length(keys) > 0) {
-      size <- format_size(sum(file.size(files)))
-      cli::cli_inform(
-        "Sending {length(keys)} result{?s} ({size}) to {label}."
-      )
-    }
-    problems <- send_files(
-      entry$layer,
-      keys,
-      files,
-      file.path(entry$folder, keys)
-    )
-    problems <- problems[!is.na(problems)]
-    failed <- list(
-      sent = length(keys) - length(problems),
-      failed = if (length(problems) > 0) paste0(label, ": ", problems)
-    )
+    return(answer(0, known, length(keys)))
   }
-  list(sent = failed$sent, failed = c(lost$failed, failed$failed))
+  unlink(file.path(entry$folder, keys[known]))
+  keys <- keys[!known]
+
+  folder <- local_folder(entry$near, store)
+  there <- file.exists(file.path(folder, keys))
+  lost <- keys[!there]
+  if (length(lost) > 0) {
+    # Results that no target uses any more can have been deleted. If others are not there,
+    # something is wrong, for example a drive that is not connected.
+    used <- keys_in_metadata(store) %||% lost
+    unlink(file.path(entry$folder, setdiff(lost, used)))
+    lost <- intersect(lost, used)
+  }
+  keys <- keys[there]
+  files <- file.path(folder, keys)
+  if (length(keys) > 0) {
+    size <- format_size(sum(file.size(files)))
+    cli::cli_inform("Sending {length(keys)} result{?s} ({size}) to {label}.")
+  }
+  problems <- send_files(
+    entry$layer,
+    keys,
+    files,
+    file.path(entry$folder, keys)
+  )
+  problems <- problems[!is.na(problems)]
+  sent <- length(keys) - length(problems)
+  lost <- rep(paste("the folder", folder, "does not have it"), length(lost))
+  problems <- c(lost, problems)
+  list(
+    sent = sent,
+    failed = if (length(problems) > 0) paste0(label, ": ", problems)
+  )
 }
 
 # Send several files, in processes that {mirai} feeds if there is enough to do for them.
@@ -113,18 +107,20 @@ send_files <- function(layer, keys, files, marks) {
   work <- length(files) / 10 + sum(file.size(files)) / 50e6
   processes <- min(8, length(files), ceiling(work))
   tasks <- data.frame(key = keys, file = files, mark = marks)
+  same <- list(layer = layer, given_up = tempfile("tarchive-given-up-"))
+  on.exit(unlink(same$given_up))
   if (processes <= 1) {
-    problems <- .mapply(send_file, tasks, list(layer = layer))
+    problems <- .mapply(send_file, tasks, same)
     return(as.character(unlist(problems)))
   }
   if (!mirai::daemons_set("tarchive")) {
     start_processes(processes, "tarchive")
-    on.exit(mirai::daemons(0, .compute = "tarchive"))
+    on.exit(mirai::daemons(0, .compute = "tarchive"), add = TRUE)
   }
   results <- mirai::mirai_map(
     tasks,
     send_file,
-    .args = list(layer = layer),
+    .args = same,
     .compute = "tarchive"
   )
   wait_for(results, "tarchive")
@@ -167,12 +163,13 @@ stored_results <- function(store) {
   meta[meta$repository %in% names(ours)[ours], ]
 }
 
-# The keys in the metadata, NULL if there is none
+# The keys in the metadata, NULL if there is none or if it names no target
 keys_in_metadata <- function(store) {
   if (!file.exists(file.path(store, "meta", "meta"))) {
     return(NULL)
   }
-  targets::tar_meta(fields = "data", targets_only = TRUE, store = store)$data
+  meta <- targets::tar_meta(fields = "data", targets_only = TRUE, store = store)
+  if (nrow(meta) > 0) meta$data
 }
 
 # The layers in a string from tar_cas_layered(), or NULL

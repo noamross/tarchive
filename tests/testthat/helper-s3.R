@@ -52,13 +52,4 @@ local_s3 <- function(env = parent.frame()) {
   )
 }
 
-forget <- function() {
-  the$access <- list()
-  the$clients <- list()
-  the$buckets <- character()
-  the$releases <- list()
-  the$files <- list()
-  if (rlang::is_installed("paws.common")) {
-    getExportedValue("paws.common", "paws_reset_cache")()
-  }
-}
+forget <- function() look_again()

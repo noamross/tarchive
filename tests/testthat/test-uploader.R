@@ -112,7 +112,8 @@ test_that("workers write to the same layer and queue, also in another store", {
   pipeline(
     tarchive::tar_cas_layered(
       tarchive::cas_local(),
-      tarchive::cas_local("far")
+      tarchive::cas_local("far"),
+      upload = "manual"
     ),
     list(tar_target(x, 1:4), tar_target(y, x * 10, pattern = map(x))),
     storage = "worker",
@@ -121,7 +122,8 @@ test_that("workers write to the same layer and queue, also in another store", {
   )
   make(store = "elsewhere")
   expect_equal(stored("elsewhere/cas"), keys_of("elsewhere"))
-  expect_equal(stored("far"), keys_of("elsewhere"))
+  expect_equal(sort(waiting("elsewhere")), keys_of("elsewhere"))
+  expect_equal(stored("far"), character())
   expect_false(dir.exists("_targets"))
 })
 
@@ -205,8 +207,9 @@ test_that("a pipeline in your own session sends its results when it ends", {
   })
   # Two pipelines in one session, whose working directory changes in between
   script <- c(
+    "make <- \\() targets::tar_make(callr_function = NULL, reporter = 'silent')",
     "setwd('first')",
-    "targets::tar_make(callr_function = NULL, reporter = 'silent')",
+    "make()",
     "stopifnot(length(list.files('far')) == 1)",
     "setwd('../second')",
     "targets::tar_make(callr_function = NULL, reporter = 'silent')",
@@ -218,4 +221,97 @@ test_that("a pipeline in your own session sends its results when it ends", {
   expect_equal(stored("first/far"), keys_of("first/_targets"))
   expect_equal(stored("second/far"), keys_of("second/_targets"))
   expect_length(waiting("second/_targets"), 0)
+})
+
+test_that("the end of a pipeline is the end of tar_make(), wherever that is called", {
+  skip_if_not_installed("processx")
+  local_project()
+  pipeline(
+    tarchive::tar_cas_layered(
+      tarchive::cas_local(),
+      tarchive::cas_local("far"),
+      upload = Sys.getenv("UPLOAD")
+    ),
+    list(tar_target(one, 1))
+  )
+  script <- c(
+    "make <- \\() targets::tar_make(callr_function = NULL, reporter = 'silent')",
+    "Sys.setenv(UPLOAD = 'manual')",
+    "make()",
+    "stopifnot(length(list.files('far')) == 0)",
+    "Sys.setenv(UPLOAD = 'after')",
+    "targets::tar_make(callr_function = NULL, reporter = 'silent')",
+    "stopifnot(length(list.files('far')) == 1)"
+  )
+  writeLines(script, "script.R")
+  run <- processx::run(
+    file.path(R.home("bin"), "Rscript"),
+    c("-e", "source('script.R')"),
+    error_on_status = FALSE
+  )
+  expect_equal(run$status, 0, info = run$stderr)
+})
+
+test_that("a run that targets refuses leaves the running one alone", {
+  skip_if_not_installed("callr")
+  local_project()
+  pipeline(
+    tarchive::tar_cas_layered(
+      tarchive::cas_local(max_n = 0),
+      tarchive::cas_local("far"),
+      upload = "background"
+    ),
+    list(
+      tar_target(one, 1),
+      tar_target(wait, {
+        one
+        file.create("started")
+        for (i in 1:200) {
+          if (!file.exists("go")) Sys.sleep(0.05)
+        }
+      }),
+      tar_target(two, one + 1),
+      # Is the process that sends results in the background still there?
+      tar_target(seen, {
+        two
+        for (i in 1:100) {
+          if (length(list.files("far")) < 3) Sys.sleep(0.05)
+        }
+        length(list.files("far"))
+      })
+    ),
+    memory = "transient"
+  )
+  first <- callr::r_bg(\() {
+    targets::tar_make(reporter = "silent", seconds_meta_append = 30)
+  })
+  withr::defer(first$kill())
+  for (i in 1:200) {
+    if (!file.exists("started")) Sys.sleep(0.05)
+  }
+  expect_error(make(), "already running")
+  file.create("go")
+  first$wait(20000)
+  expect_no_error(first$get_result())
+  expect_equal(targets::tar_read(two), 2)
+  expect_equal(targets::tar_read(seen), 3)
+})
+
+test_that("nothing is sent or deleted if the pipeline did not start", {
+  local_project()
+  define <- function(value, ...) {
+    rlang::inject(pipeline(
+      tarchive::tar_cas_layered(tarchive::cas_local(!!!list(...))),
+      list(tar_target(one, !!value))
+    ))
+  }
+  define(1)
+  make()
+  define(2)
+  make()
+  expect_length(stored("_targets/cas"), 2)
+  define(2, max_n = 0)
+  cat("stop('bad script')\n", file = "_targets.R", append = TRUE)
+  expect_error(make(), "bad script")
+  expect_length(stored("_targets/cas"), 2)
 })

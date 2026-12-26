@@ -4,7 +4,7 @@
       cas_purge(layer)
     Condition
       Error in `cas_purge()`:
-      ! There is no targets store in '_targets', so it is unknown which results are in use.
+      ! '_targets' has no metadata of a pipeline, so it is unknown which results are in use.
       i Name the stores of your pipelines in `keep`, or set `keep = NULL` to protect nothing.
 
 ---

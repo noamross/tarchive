@@ -1,8 +1,8 @@
 # Called when a process of tar_make() reads _targets.R. `limited` are the layers with limits.
 prepare_run <- function(layers, upload, limited = list()) {
-  look_again()
   store <- absolute_path(targets::tar_path_store())
   if (length(the$runs) == 0) {
+    look_again()
     at_the_end(finish_run)
   }
   the$runs[[store]] <- list(
@@ -29,10 +29,14 @@ prepare_run <- function(layers, upload, limited = list()) {
   }
 }
 
-# The outermost function ends with tar_make(), in a process of its own and in yours. A finalizer
-# would run too late, when the objects of {mirai} are gone already.
+# The outermost function of {targets} reads _targets.R and runs the pipeline, in a process of its
+# own and in yours. A finalizer would run too late, when the objects of {mirai} are gone already.
 at_the_end <- function(f) {
-  do.call(on.exit, list(as.call(list(f)), add = TRUE), envir = sys.frame(1))
+  is_targets <- \(i) {
+    identical(environment(sys.function(i)), asNamespace("targets"))
+  }
+  frame <- Position(is_targets, seq_len(sys.nframe()), nomatch = 1)
+  do.call(on.exit, list(as.call(list(f)), add = TRUE), envir = sys.frame(frame))
 }
 
 # Sends what is left, and deletes what is beyond the limits. Errors cannot stop anything here.
@@ -49,11 +53,20 @@ finish_run <- function() {
     if (!is.null(the$uploaders[[store]])) {
       report(stop_uploader(store))
     }
+    if (!has_run(store)) {
+      next
+    }
     report(push(store, c("after", "background", "now"), skip = TRUE))
     for (layer in runs[[store]]$limited) {
       report(prune(store, layer))
     }
   }
+}
+
+# FALSE after an error in _targets.R, or if {targets} refused this run because another process has
+# the pipeline. That one has results that are not in the metadata yet.
+has_run <- function(store) {
+  identical(try(targets::tar_pid(store), silent = TRUE), Sys.getpid())
 }
 
 prune <- function(store, layer) {
@@ -76,23 +89,23 @@ prune <- function(store, layer) {
 # upload = "background": one more process sends what waits while the pipeline works, for the
 # pipeline's process and for its workers. {mirai} ends it together with the pipeline's process.
 start_uploader <- function(store) {
-  unlink(stop_file(store))
+  stop_file <- file.path(store, "tarchive", paste0("stop-", Sys.getpid()))
+  unlink(stop_file)
   name <- paste0("tarchive-background-", length(the$uploaders) + 1)
   start_processes(1, name)
   task <- mirai::mirai(
-    run_uploader(store),
+    run_uploader(store, stop_file),
     run_uploader = run_uploader,
     store = store,
+    stop_file = stop_file,
     .compute = name
   )
-  list(name = name, task = task)
+  list(name = name, task = task, stop_file = stop_file)
 }
 
-stop_file <- function(store) file.path(store, "tarchive", "stop")
-
-run_uploader <- function(store) {
+run_uploader <- function(store, stop_file) {
   next_try <- 0
-  while (!file.exists(stop_file(store))) {
+  while (!file.exists(stop_file)) {
     if (clock() >= next_try) {
       # What fails keeps waiting. The process of the pipeline reports it at the end.
       result <- try(push(store, "background", skip = TRUE), silent = TRUE)
@@ -105,12 +118,12 @@ run_uploader <- function(store) {
 }
 
 stop_uploader <- function(store) {
-  file.create(stop_file(store))
   uploader <- the$uploaders[[store]]
+  file.create(uploader$stop_file)
   wait_for(uploader$task, uploader$name)
   mirai::daemons(0, .compute = uploader$name)
   the$uploaders[[store]] <- NULL
-  unlink(stop_file(store))
+  unlink(uploader$stop_file)
 }
 
 # {mirai} changes the random numbers of the session when it starts processes.

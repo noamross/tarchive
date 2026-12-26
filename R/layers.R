@@ -62,13 +62,13 @@ why_not <- function(layer) {
   if (offline()) "TARCHIVE_OFFLINE is set" else layer_access(layer)$why
 }
 
-# A call by the user looks again for what was missing, for example credentials.
+# A call by the user looks again: credentials can be corrected by now, a release can be gone.
 look_again <- function() {
-  if (all(vapply(the$access, `[[`, NA, "write"))) {
-    return(invisible())
-  }
   the$access <- list()
   the$clients <- list()
+  the$buckets <- character()
+  the$releases <- list()
+  the$files <- list()
   if (rlang::is_installed("paws.common")) {
     paws.common::paws_reset_cache()
   }

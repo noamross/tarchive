@@ -68,35 +68,50 @@ cas_upload <- function(key, path, layers) {
     return(invisible())
   }
   queue_add(store, layers, later, key)
-  if (upload_mode(store, layers) == "now") {
-    marks <- vapply(later, \(i) queue_folder(store, layers, i), "")
-    problems <- send(
-      layers[later],
-      key,
-      file.path(folder, key),
-      file.path(marks, key)
-    )
-    if (length(problems) > 0) {
-      cli::cli_warn(c(
-        "A result was stored, but not sent.",
-        bullets(problems),
-        i = "The end of the pipeline or {.run tarchive::cas_push()} tries again."
-      ))
-    }
+  if (upload_mode(store, layers) != "now") {
+    return(invisible())
+  }
+  # A worker on another computer has no metadata. Nobody will read its list.
+  is_listed <- dir.exists(file.path(store, "meta"))
+  marks <- vapply(later, \(i) queue_folder(store, layers, i), "")
+  problems <- send(
+    layers[later],
+    key,
+    file.path(folder, key),
+    file.path(marks, key),
+    skip = Sys.getenv("TARCHIVE_PIPELINE") == "true"
+  )
+  if (!is_listed && length(problems) == length(later)) {
+    cli::cli_abort(c(
+      "A result could not be sent to any other layer, and there is no pipeline here that could do it later.",
+      bullets(problems),
+      i = "Workers on other computers need the same access to the layers as the pipeline."
+    ))
+  }
+  if (length(problems) > 0) {
+    cli::cli_warn(c(
+      "A result was stored, but not sent to every layer.",
+      bullets(problems),
+      i = if (is_listed) {
+        "The end of the pipeline or {.run tarchive::cas_push()} tries again."
+      }
+    ))
   }
   invisible()
 }
 
-# Send one file to all layers that can be used. Returns what went wrong. `marks` are the places on
-# the list, which a file loses when it has arrived.
-send <- function(layers, key, file, marks = NULL) {
+# Send one file to several layers. Returns what went wrong. `marks` are the places on the list,
+# which a file loses when it has arrived. `skip` says nothing about layers that cannot be used.
+send <- function(layers, key, file, marks = NULL, skip = TRUE) {
   problems <- lapply(seq_along(layers), \(i) {
     layer <- layers[[i]]
     problem <- tryCatch(
       if (usable(layer, "write")) {
         send_file(key, file, layer, marks[i])
-      } else {
+      } else if (skip) {
         NA
+      } else {
+        why_not(layer)
       },
       error = conditionMessage
     )
@@ -105,15 +120,24 @@ send <- function(layers, key, file, marks = NULL) {
   unlist(problems)
 }
 
-# Returns a message, NA if it worked
-send_file <- function(key, file, layer, mark = NULL) {
+# Returns a message, NA if it worked. If the layer still has a fault after all attempts, the file
+# `given_up` tells the calls for other results, so that they do not wait as long.
+send_file <- function(key, file, layer, mark = NULL, given_up = NULL) {
+  if (!is.null(given_up) && file.exists(given_up)) {
+    return("not tried after that")
+  }
   tryCatch(
     {
       layer_put(layer, key, file)
       unlink(mark)
       NA_character_
     },
-    error = \(e) cli::ansi_strip(conditionMessage(e))
+    error = \(e) {
+      if (!is.null(given_up) && inherits(e, passing_faults)) {
+        file.create(given_up)
+      }
+      cli::ansi_strip(conditionMessage(e))
+    }
   )
 }
 
@@ -215,6 +239,9 @@ cas_exists <- function(keys, layers) {
     # So that limits spare what a pipeline uses, also one of another project.
     note_use(file.path(local_folder(near), keys[found]))
   }
+  if (!all(found[ask])) {
+    ask <- ask[!keys[ask] %in% keys_of_patterns()]
+  }
   for (layer in far_layers(layers)) {
     ask <- ask[!found[ask]]
     if (length(ask) == 0) {
@@ -234,4 +261,20 @@ cas_exists <- function(keys, layers) {
     )
   }
   found
+}
+
+# targets also asks for the hash of a whole pattern, for which no layer has a file.
+keys_of_patterns <- function() {
+  store <- targets::tar_path_store()
+  if (!file.exists(file.path(store, "meta", "meta"))) {
+    return(NULL)
+  }
+  meta <- tryCatch(
+    suppressWarnings(targets::tar_meta(
+      fields = c("type", "data"),
+      store = store
+    )),
+    error = \(e) NULL
+  )
+  meta$data[meta$type == "pattern"]
 }
