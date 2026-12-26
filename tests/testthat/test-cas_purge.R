@@ -139,6 +139,7 @@ test_that("without the metadata of a pipeline nothing is deleted by mistake", {
 
 test_that("messages say what would be deleted", {
   local_project()
+  withr::local_envvar(GITHUB_ACTIONS = NA, ACTIONS_RESULTS_URL = NA)
   dir.create("cas")
   for (key in sprintf("%016x", 1:3)) {
     writeBin(raw(1000), file.path("cas", key))
