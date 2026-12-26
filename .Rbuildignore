@@ -1,0 +1,11 @@
+^\.github$
+^\.claude$
+^\.agents$
+^AGENTS\.md$
+^CLAUDE\.md$
+^README\.md$
+^docs$
+^notes$
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$

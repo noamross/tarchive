@@ -1,0 +1,41 @@
+Package: tarchive
+Title: Layered Content-Addressed Stores for 'targets' Pipelines
+Version: 0.0.0.9000
+Authors@R:
+    person("Noam", "Ross", , "571752+noamross@users.noreply.github.com", role = c("aut", "cre"))
+Description: Keeps the results of 'targets' pipelines under their hash in one
+    or several places: a local folder, a bucket in 'S3' or a compatible
+    service, the cache of 'GitHub Actions', and the files of a 'GitHub'
+    release. Several places form layers. Results are read from the nearest one
+    that has them, and sent to the distant ones after the pipeline, beside it,
+    or when you ask for it, so that uploads do not slow it down.
+License: MIT + file LICENSE
+URL: https://github.com/noamross/tarchive
+BugReports: https://github.com/noamross/tarchive/issues
+Depends:
+    R (>= 4.1.0)
+Imports:
+    cli,
+    httr2 (>= 1.1.0),
+    jsonlite,
+    mirai (>= 2.7.0),
+    rlang,
+    secretbase,
+    targets (>= 1.11.0)
+Suggests:
+    callr,
+    crew,
+    curl,
+    gh (>= 1.4.0),
+    httpuv,
+    paws.common,
+    paws.storage (>= 0.11.0),
+    processx,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+Config/testthat/parallel: true
+Config/testthat/start-first: cas_actions_cache, uploader, queue
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2
