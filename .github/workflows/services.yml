@@ -1,0 +1,57 @@
+# Tries the two stores that only GitHub has. One job builds a small pipeline and stores its results,
+# another machine must then find everything. Leaves the release "store-test" behind.
+name: Services
+on: workflow_dispatch
+
+permissions:
+  contents: write # for the release
+
+concurrency: services
+
+defaults:
+  run:
+    working-directory: .github/services
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [actions_cache, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: &env
+      STORE: ${{ matrix.store }}
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      TAR_ASK: 'false'
+    steps: &steps
+      - uses: actions/checkout@v6
+      - uses: noamross/r-cloud-pipelines/actions/setup-r@b33b7df7106c22497b81c65307ca3809198f45cc
+      - run: R CMD INSTALL ../..
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            for (const name of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN'])
+              core.exportVariable(name, process.env[name])
+      - if: github.job == 'again'
+        uses: actions/download-artifact@v7
+        with:
+          name: metadata-${{ matrix.store }}
+          path: .github/services
+      - run: Rscript run.R "$GITHUB_JOB"
+      - if: github.job == 'build'
+        uses: actions/upload-artifact@v6
+        with:
+          name: metadata-${{ matrix.store }}
+          path: .github/services/store-*/meta/meta
+  again:
+    needs: build
+    if: '!cancelled()'
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [actions_cache, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: *env
+    steps: *steps
