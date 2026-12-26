@@ -33,8 +33,8 @@
 #' Services can also delete by themselves: S3 with a lifecycle rule for the
 #' bucket, and the GitHub Actions cache after 7 days without use.
 #'
-#' @param layer One layer: [cas_local()], [cas_s3()], [cas_actions_cache()] or
-#'   [cas_release()].
+#' @param layer One layer: [cas_local()], [cas_s3()] or [cas_release()]. What is
+#'   in [cas_actions_cache()] cannot be listed or deleted here.
 #' @param max_size,max_days,max_n Limits: the size of the layer in bytes, for
 #'   example `20e9` for 20 GB, the age of a result in days, and the number of
 #'   results. `NULL` takes the limit of the layer, if it has one. Without any
