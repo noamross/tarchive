@@ -83,6 +83,8 @@ steps:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 ```
 
+The metadata, `_targets/meta/`, has to come along from run to run as well: through git, or with the actions [`targets-store`](https://github.com/noamross/r-cloud-pipelines#in-github-actions). With `cache-token: 'true'`, their `restore` step does the work of the step `github-script` too.
+
 ## Delete old results
 
 Every new version of a result is one more file. With limits, the oldest go at the end of each run that built something:
