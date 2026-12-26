@@ -129,7 +129,7 @@ test_that("messages say what waits, and why", {
   local_project()
   dir.create("near")
   layers <- list(cas_local("near"), cas_local("far"), cas_local("drive/far"))
-  writeLines("content", "near/0123456789abcdef")
+  writeBin(charToRaw("content\n"), "near/0123456789abcdef") # 8 B, on Windows too
   queue_add("_targets", layers, 2:3, "0123456789abcdef")
   expect_snapshot(cas_push(), error = TRUE)
   expect_snapshot(cas_push(), error = TRUE)
