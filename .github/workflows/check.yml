@@ -15,7 +15,7 @@ concurrency: # a new push stops the checks of the one before
 
 jobs:
   check:
-    uses: noamross/r-cloud-pipelines/.github/workflows/r-check.yml@9ad3ea3870f6b046087a4252456fd95b070f4fa9
+    uses: noamross/r-cloud-pipelines/.github/workflows/r-check.yml@main
     with:
       # The S3 server for the tests. Without it they are skipped.
       before: |
