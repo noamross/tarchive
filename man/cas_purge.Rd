@@ -62,7 +62,9 @@ only the use by the person who stored it counts. For \code{\link[=cas_s3]{cas_s3
 \code{\link[=cas_release]{cas_release()}} the age counts from the upload.
 
 The metadata of a pipeline also names targets that you have removed from it,
-until you call \code{\link[targets:tar_prune]{targets::tar_prune()}}.
+until you call \code{\link[targets:tar_prune]{targets::tar_prune()}}. It does not name the last good result
+of a target that failed with \code{error = "null"}, so purge after a run without
+errors.
 
 Do not purge while a pipeline that uses the layer is running: what it has
 stored a moment ago may not be in its metadata yet.

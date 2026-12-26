@@ -97,11 +97,27 @@ tar_cas_layered <- function(..., upload = NULL) {
   if (targets::tar_active()) {
     prepare_run(layers, upload, limited)
   }
-  targets::tar_repository_cas(
+  fields <- repository_fields(
+    layers,
+    list = function(keys) keys[tarchive::cas_exists(keys, layers)]
+  )
+  # targets 1.12.1 leaves out `exists` beside `list`, but calls it for results that were
+  # stored with other layers.
+  exists <- repository_fields(
+    layers,
+    exists = function(key) tarchive::cas_exists(key, layers)
+  )
+  fields[startsWith(fields, "exists=")] <- exists[startsWith(exists, "exists=")]
+  paste(fields, collapse = "&")
+}
+
+repository_fields <- function(layers, ...) {
+  text <- targets::tar_repository_cas(
     upload = function(key, path) tarchive::cas_upload(key, path, layers),
     download = function(key, path) tarchive::cas_download(key, path, layers),
-    list = function(keys) keys[tarchive::cas_exists(keys, layers)],
     consistent = TRUE,
-    substitute = list(layers = layers)
+    substitute = list(layers = layers),
+    ...
   )
+  strsplit(text, "&", fixed = TRUE)[[1]]
 }

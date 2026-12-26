@@ -154,7 +154,8 @@ stored_results <- function(store) {
     targets_only = TRUE,
     store = store
   )
-  meta <- meta[meta$type %in% c("stem", "branch") & !is.na(meta$data), ]
+  # With `error = "null"`, a target that failed has the word "error" in place of a key.
+  meta <- meta[meta$type %in% c("stem", "branch") & is_hash(meta$data), ]
   ours <- vapply(
     unique(meta$repository),
     \(x) !is.null(repository_layers(x)),

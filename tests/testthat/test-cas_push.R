@@ -137,3 +137,16 @@ test_that("messages say what waits, and why", {
   expect_snapshot(cas_push())
   expect_no_message(cas_push())
 })
+
+test_that("a target without a result does not count as one", {
+  local_project()
+  pipeline(
+    tarchive::tar_cas_layered(tarchive::cas_local("near")),
+    list(tar_target(x, 1), tar_target(y, stop("no"))),
+    error = "null"
+  )
+  suppressWarnings(make())
+  status <- cas_status()
+  expect_equal(status$results, 1)
+  expect_equal(status$stored, 1)
+})

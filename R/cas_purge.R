@@ -23,7 +23,9 @@
 #' [cas_release()] the age counts from the upload.
 #'
 #' The metadata of a pipeline also names targets that you have removed from it,
-#' until you call [targets::tar_prune()].
+#' until you call [targets::tar_prune()]. It does not name the last good result
+#' of a target that failed with `error = "null"`, so purge after a run without
+#' errors.
 #'
 #' Do not purge while a pipeline that uses the layer is running: what it has
 #' stored a moment ago may not be in its metadata yet.
@@ -137,7 +139,7 @@ cas_list <- function(layer) {
   }
   all <- layer_list(layer)
   # Other files in the same place are not ours.
-  all <- all[grepl("^[0-9a-f]{16}$", all$key), ]
+  all <- all[is_hash(all$key), ]
   all <- all[order(all$time), ]
   rownames(all) <- NULL
   all

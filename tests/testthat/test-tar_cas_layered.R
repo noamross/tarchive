@@ -73,6 +73,29 @@ test_that("a change of `upload` rebuilds nothing, and the metadata names no plac
   expect_lt(nchar(repository), 700)
 })
 
+test_that("a layer can be added later without building again", {
+  local_project()
+  pipeline(
+    tarchive::tar_cas_layered(tarchive::cas_local("near")),
+    list(tar_target(x, 1), tar_target(y, x + 1))
+  )
+  make()
+  pipeline(
+    tarchive::tar_cas_layered(
+      tarchive::cas_local("near"),
+      tarchive::cas_local("far")
+    ),
+    list(tar_target(x, 1), tar_target(y, x + 1), tar_target(z, y + 1)),
+    cue = tar_cue(repository = FALSE)
+  )
+  make()
+  expect_setequal(progress(c(x, y)), "skipped")
+  expect_equal(progress(z), "completed")
+  expect_equal(targets::tar_read(z), 3)
+  # What was there before stays in the old layers.
+  expect_equal(stored("far"), targets::tar_meta(z)$data)
+})
+
 test_that("a pipeline goes on after a target failed before it had a result", {
   local_project()
   pipeline(
