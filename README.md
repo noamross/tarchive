@@ -4,7 +4,7 @@ Keeps the results of a [targets](https://docs.ropensci.org/targets/) pipeline in
 
 - Every result is stored under a hash of its content. Equal results are stored once, and nothing is overwritten.
 - A result is read from the nearest place that has it. What comes from far away is checked against its hash, and the folder on your computer keeps a copy.
-- Uploads do not hold up the pipeline. They run at its end, beside it, or when you ask for them.
+- Uploads need not hold up the pipeline. They run at its end, beside it, or when you ask for them.
 - Places can have limits. Then the oldest results make room for new ones.
 
 The package is new and may still change. It is tested with the S3 server [versitygw](https://github.com/versity/versitygw), with GitHub's releases and with the cache of GitHub Actions, but not yet with Amazon S3 or Cloudflare R2.
@@ -31,7 +31,7 @@ tar_option_set(
 )
 ```
 
-`cas_s3()` needs a bucket that exists. It takes credentials from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` or from a profile in `~/.aws`, and the region from `AWS_REGION` or that profile. For another service than Amazon's, give its address as `endpoint =`.
+`cas_s3()` needs a bucket that exists. It takes credentials from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` or from a profile in `~/.aws` or from the machine's role. For Amazon, the region comes from `AWS_REGION` or the profile. For another service, give its address as `endpoint =`.
 
 `tar_make()` works as before. **For files that you edit yourself, keep the normal store:**
 
@@ -63,9 +63,9 @@ Name the nearest place first. A place that you cannot use where you are is left 
 
 `"after"`, `"background"` and `"manual"` need `cas_local()` as the first place, where results wait. Without it, the default is `"now"`.
 
-What could not be sent stays on a list, for example without a network or without credentials. The end of the next run or `cas_push()` sends it. `cas_status()` shows what each place has.
+With `cas_local()` first, what could not be sent stays on a list, for example without a network or without credentials. `cas_push()` sends it, and so does the end of the next run, except with `upload = "manual"`. `cas_status()` shows what each place has.
 
-**With workers on other computers, set `upload = "now"`.** They look for results of other targets as soon as they need them. Their own results they send at once in any case. They need the same access as the pipeline. If a worker cannot send a result, its target fails, because the result would be lost.
+**With workers on other computers, set `upload = "now"`.** They look for results of other targets as soon as they need them. Their own results they send at once in any case. They need the same access as the pipeline. If a worker cannot send a result to any other place, its target fails, because the result would be lost.
 
 ## In GitHub Actions
 
@@ -108,7 +108,7 @@ By hand:
 folder <- tarchive::cas_local("~/targets-cas")
 tarchive::cas_purge(folder) # shows what no target uses any more
 tarchive::cas_purge(folder, dry_run = FALSE) # deletes it
-# tarchive::cas_purge(folder, max_days = 30) only what was not used for 30 days
+# tarchive::cas_purge(folder, max_days = 30) # shows only what was not used for 30 days
 ```
 
 If other projects or branches use the same place, name their stores in `keep`. Limits know only the pipeline that is running, so make them generous in a place that several share.

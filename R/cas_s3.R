@@ -18,9 +18,9 @@
 #' @param bucket Name of the bucket. It must exist.
 #' @param prefix Folder in the bucket. Projects can share one, because equal
 #'   results have equal names.
-#' @param region Region of the bucket. `NULL` takes it from the environment
-#'   variable `AWS_REGION` or from your profile, and `us-east-1` for other
-#'   services than Amazon's.
+#' @param region Region of the bucket. With `NULL`, Amazon's comes from the
+#'   environment variable `AWS_REGION` or from your profile. With an `endpoint`,
+#'   it is `us-east-1`.
 #' @param endpoint Address of a compatible service, for example
 #'   `"https://<account>.r2.cloudflarestorage.com"`.
 #' @inheritParams cas_local

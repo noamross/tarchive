@@ -20,9 +20,9 @@ cas_s3(
 \item{prefix}{Folder in the bucket. Projects can share one, because equal
 results have equal names.}
 
-\item{region}{Region of the bucket. \code{NULL} takes it from the environment
-variable \code{AWS_REGION} or from your profile, and \code{us-east-1} for other
-services than Amazon's.}
+\item{region}{Region of the bucket. With \code{NULL}, Amazon's comes from the
+environment variable \code{AWS_REGION} or from your profile. With an \code{endpoint},
+it is \code{us-east-1}.}
 
 \item{endpoint}{Address of a compatible service, for example
 \code{"https://<account>.r2.cloudflarestorage.com"}.}
