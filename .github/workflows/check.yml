@@ -1,0 +1,30 @@
+name: Check
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency: # a new push stops the checks of the one before
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: noamross/r-cloud-pipelines/.github/workflows/r-check.yml@b33b7df7106c22497b81c65307ca3809198f45cc
+    with:
+      # The S3 server for the tests. Without it they are skipped.
+      before: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) name=Linux_x86_64 sum=15b44981a0e50e3c96eaa44c416b396a12122fe3f625e71f2db1c26cf36d508e ;;
+          macOS-ARM64) name=Darwin_arm64 sum=82ac17ed41ab90feff4faf02c4e97ed9ef6bbfa5f20575171376deb54b40f6b3 ;;
+          *) exit 0 ;;
+        esac
+        name=versitygw_v1.12.0_$name
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/s3.tar.gz" "https://github.com/versity/versitygw/releases/download/v1.12.0/$name.tar.gz"
+        echo "$sum  $RUNNER_TEMP/s3.tar.gz" | shasum -a 256 -c -
+        sudo tar xzf "$RUNNER_TEMP/s3.tar.gz" -C /usr/local/bin --strip-components=1 "$name/versitygw"
