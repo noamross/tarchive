@@ -103,6 +103,20 @@ test_that("a result that has arrived does not wait any longer, also if the copy 
   expect_equal(waiting(), keys[[3]])
 })
 
+test_that("messages of the processes that send reach the user", {
+  skip_if_not_installed("processx")
+  local_project()
+  many_waiting()
+  script <- c(
+    "tell <- \\(...) message('from process ', Sys.getpid())",
+    "assignInNamespace('send_file', tell, 'tarchive')",
+    "try(tarchive::cas_push(), silent = TRUE)"
+  )
+  writeLines(script, "script.R")
+  run <- processx::run(file.path(R.home("bin"), "Rscript"), "script.R")
+  expect_match(run$stderr, "from process")
+})
+
 test_that("nobody waits for processes that have all ended", {
   local_project()
   keys <- many_waiting()

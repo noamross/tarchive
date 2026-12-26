@@ -114,7 +114,7 @@ send_files <- function(layer, keys, files, marks) {
     return(as.character(unlist(problems)))
   }
   if (!mirai::daemons_set("tarchive")) {
-    start_processes(processes, "tarchive")
+    start_processes(processes, "tarchive", output = TRUE)
     on.exit(mirai::daemons(0, .compute = "tarchive"), add = TRUE)
   }
   results <- mirai::mirai_map(

@@ -14,6 +14,8 @@ try_again <- function(request, seconds = 60) {
     if (clock() - started > 300) {
       stop(result)
     }
+    fault <- conditionMessage(result)
+    cli::cli_inform("{fault} Trying again in {wait} second{?s}.")
     Sys.sleep(wait)
   }
   with_limit(request, seconds)

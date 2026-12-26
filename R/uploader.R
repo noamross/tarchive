@@ -126,10 +126,11 @@ stop_uploader <- function(store) {
   unlink(uploader$stop_file)
 }
 
-# {mirai} changes the random numbers of the session when it starts processes.
-start_processes <- function(n, name) {
+# {mirai} changes the random numbers of the session when it starts processes. `output` shows their
+# messages here.
+start_processes <- function(n, name, output = FALSE) {
   seed <- globalenv()[[".Random.seed"]]
-  mirai::daemons(n, .compute = name)
+  mirai::daemons(n, output = output, .compute = name)
   if (is.null(seed)) {
     rm(".Random.seed", envir = globalenv())
   } else {

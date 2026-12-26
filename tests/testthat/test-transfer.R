@@ -13,7 +13,11 @@ test_that("requests are sent again after faults that pass", {
       "answer"
     }
   }
-  expect_equal(try_again(request(3, "http_500")), "answer")
+  expect_message(
+    expect_equal(try_again(request(2, "http_500")), "answer"),
+    "fault Trying again in 0 seconds"
+  )
+  local_mocked_bindings(cli_inform = \(...) NULL, .package = "cli")
   expect_equal(try_again(request(4, "httr2_failure")), "answer")
   expect_equal(tries, 4)
   expect_error(try_again(request(9, "http_500")), "fault")
