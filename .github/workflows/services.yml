@@ -26,7 +26,7 @@ jobs:
       TAR_ASK: 'false'
     steps: &steps
       - uses: actions/checkout@v6
-      - uses: noamross/r-cloud-pipelines/actions/setup-r@b33b7df7106c22497b81c65307ca3809198f45cc
+      - uses: noamross/r-cloud-pipelines/actions/setup-r@9ad3ea3870f6b046087a4252456fd95b070f4fa9
       - run: R CMD INSTALL ../..
       - uses: actions/github-script@v8
         with:
