@@ -51,3 +51,20 @@ It does neither if the file `meta/process` in the store names another process. T
 |---|---|---|
 | S3 | `versitygw`, a server in one file | not tried with Amazon S3 or Cloudflare R2 |
 | GitHub releases, Actions cache | imitations in `tests/testthat/helper-github.R` | `.github/workflows/services.yml` |
+
+## Live tests
+
+`.github/workflows/services.yml` builds 15 small results and one of 30 MB, once for each way to upload, and sends them to a release and to the Actions cache. Another machine gets only the metadata. It has to find every result and to build nothing.
+
+All four runs of 2026-12-25 passed: [1](https://github.com/noamross/tarchive/actions/runs/51887067269), [2](https://github.com/noamross/tarchive/actions/runs/51887620021), [3](https://github.com/noamross/tarchive/actions/runs/51890521702), [4](https://github.com/noamross/tarchive/actions/runs/51891113198). Seconds, lowest and highest of the four:
+
+| | Actions cache | Release |
+|---|---|---|
+| `"manual"`: `tar_make()`, which sends nothing | 8.6 to 9.4 | 9.3 to 12.3 |
+| `cas_push()` after it | 2.1 to 5.7 | 6.0 to 7.4, once 80 |
+| `"now"`: `tar_make()` | 12.2 to 21.0 | 22.9 to 39.9 |
+| `"after"`: `tar_make()` | 10.8 to 14.1 | 14.3 to 32.2 |
+| `"background"`: `tar_make()` | 9.9 to 17.1 | 20.6 to 28.5 |
+| Another machine: `tar_make()` with nothing to build | 0.7 to 1.9 | 1.7 to 3.0 |
+
+GitHub takes a file for a release with very different speed: the same 21 MB took between 8.6 and 23.1 s from one computer within minutes, without a fault. The cause of the 80 s is not known. Since then, every request that is sent again is announced.

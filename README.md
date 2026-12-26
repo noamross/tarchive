@@ -36,7 +36,7 @@ tar_option_set(
 tar_target(data_file, "data.csv", format = "file", repository = "local")
 ```
 
-Otherwise targets does not notice your edits, and can write the old version over them. This is so in every content-addressed store of targets, also in its own.
+Otherwise targets does not notice your edits, and can write the old version over them. This is so in every content-addressed store of targets, also in its own. Files that a target makes are stored like other results, but a target cannot return a folder.
 
 To share the results, commit the file `_targets/meta/meta`: it says which result belongs to which code. Whoever has your code, this file and access to the bucket gets every finished result without building it.
 
@@ -45,7 +45,7 @@ To share the results, commit the file `_targets/meta/meta`: it says which result
 | `cas_local()` | you, or everybody with access to the folder | nothing | Several copies and branches of a project can share one folder. |
 | `cas_s3()` | everybody with credentials | a bucket | Works with Amazon S3 and compatible services such as Cloudflare R2, Tigris and MinIO. |
 | `cas_release()` | everybody who can read the repository, without an account if it is public | a GitHub token to store results | [At most](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas) 1,000 files per release, each under 2 GiB. |
-| `cas_actions_cache()` | runs of GitHub Actions in the same repository | one more step in the workflow | GitHub [deletes](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy) what was not used for 7 days. |
+| `cas_actions_cache()` | runs of GitHub Actions in the same repository | one more step in the workflow | GitHub [deletes](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy) what was not used for 7 days, and takes 200 new results per minute. More of them wait. |
 
 Name the nearest place first. A place that you cannot use where you are is left out with a message, so the same definition works on your computer, for a colleague without credentials and in GitHub Actions.
 

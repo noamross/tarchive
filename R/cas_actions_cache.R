@@ -18,8 +18,12 @@
 #' A run sees what earlier runs stored on its own branch, on the default branch
 #' and, in a pull request, on the base branch. GitHub deletes what was not used
 #' for 7 days, and the oldest entries when a repository has more than 10 GB. To
-#' keep results longer, name another layer after this one. The service has no
-#' official description, so GitHub can change it without notice.
+#' keep results longer, name another layer after this one.
+#'
+#' GitHub takes 200 new results per minute and repository. When there are more,
+#' they wait, which makes the first run of a pipeline with thousands of targets
+#' slow. The service has no official description, so GitHub can change it without
+#' notice.
 #'
 #' @returns A layer for [tar_cas_layered()].
 #' @export

@@ -26,7 +26,8 @@
 #' content-addressed store, \pkg{targets} only asks whether the store has the
 #' old version of the file. It would not notice your edits, and would write the
 #' old version over them when a later target reads the file. Files that targets
-#' make are fine.
+#' make are fine, but not folders: pack a folder into one file, or return its
+#' files one by one with `tarchetypes::tar_files()`.
 #'
 #' @section When results are sent:
 #' | `upload` | Results are sent | For |
