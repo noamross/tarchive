@@ -37,8 +37,9 @@
 #' | `"now"` | inside each target, which waits for it | workers on several computers, machines that can stop at any moment |
 #' | `"manual"` | when you call [cas_push()] | slow or metered connections |
 #'
-#' What could not be sent waits on a list in the targets store, also if there
-#' were no credentials. The end of the next run or [cas_push()] sends it. An
+#' With a [cas_local()] first, what could not be sent waits on a list in the
+#' targets store, also if there were no credentials. [cas_push()] sends it, and
+#' so does the end of the next run, except with `upload = "manual"`. An
 #' upload that fails at the end cannot make `tar_make()` fail, so call
 #' [cas_push()] afterwards where it matters, for example as the last step of a
 #' GitHub Actions job: it stops with an error if something is left.
@@ -64,7 +65,8 @@
 #'   [cas_actions_cache()], [cas_release()].
 #' @param upload When to send results to the layers after the first, see below.
 #'   The default is `"after"` if [cas_local()] comes first and other layers
-#'   follow, otherwise `"now"`. It counts for all targets that use the same
+#'   follow, otherwise `"now"`. All values but `"now"` need [cas_local()] as
+#'   the first layer. It counts for all targets that use the same
 #'   layers.
 #' @returns A string for `repository`. It contains the definition of the
 #'   layers, but no credentials.

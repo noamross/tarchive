@@ -18,8 +18,8 @@ cas_purge(
 cas_list(layer)
 }
 \arguments{
-\item{layer}{One layer: \code{\link[=cas_local]{cas_local()}}, \code{\link[=cas_s3]{cas_s3()}}, \code{\link[=cas_actions_cache]{cas_actions_cache()}} or
-\code{\link[=cas_release]{cas_release()}}.}
+\item{layer}{One layer: \code{\link[=cas_local]{cas_local()}}, \code{\link[=cas_s3]{cas_s3()}} or \code{\link[=cas_release]{cas_release()}}. What is
+in \code{\link[=cas_actions_cache]{cas_actions_cache()}} cannot be listed or deleted here.}
 
 \item{max_size, max_days, max_n}{Limits: the size of the layer in bytes, for
 example \code{20e9} for 20 GB, the age of a result in days, and the number of

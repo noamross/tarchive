@@ -12,7 +12,8 @@ tar_cas_layered(..., upload = NULL)
 
 \item{upload}{When to send results to the layers after the first, see below.
 The default is \code{"after"} if \code{\link[=cas_local]{cas_local()}} comes first and other layers
-follow, otherwise \code{"now"}. It counts for all targets that use the same
+follow, otherwise \code{"now"}. All values but \code{"now"} need \code{\link[=cas_local]{cas_local()}} as
+the first layer. It counts for all targets that use the same
 layers.}
 }
 \value{
@@ -64,8 +65,9 @@ files one by one with \code{tarchetypes::tar_files()}.
 }
 
 
-What could not be sent waits on a list in the targets store, also if there
-were no credentials. The end of the next run or \code{\link[=cas_push]{cas_push()}} sends it. An
+With a \code{\link[=cas_local]{cas_local()}} first, what could not be sent waits on a list in the
+targets store, also if there were no credentials. \code{\link[=cas_push]{cas_push()}} sends it, and
+so does the end of the next run, except with \code{upload = "manual"}. An
 upload that fails at the end cannot make \code{tar_make()} fail, so call
 \code{\link[=cas_push]{cas_push()}} afterwards where it matters, for example as the last step of a
 GitHub Actions job: it stops with an error if something is left.

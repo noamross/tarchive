@@ -8,7 +8,7 @@
 #' `run` steps. This step passes them on. Put it before the step that runs R:
 #'
 #' ```yaml
-#' - uses: actions/github-script@v8
+#' - uses: actions/github-script@v9
 #'   with:
 #'     script: |
 #'       for (const name of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN'])

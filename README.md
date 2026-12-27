@@ -4,7 +4,7 @@ Keeps the results of a [targets](https://docs.ropensci.org/targets/) pipeline in
 
 - Every result is stored under a hash of its content. Equal results are stored once, and nothing is overwritten.
 - A result is read from the nearest place that has it. What comes from far away is checked against its hash, and the folder on your computer keeps a copy.
-- Uploads do not hold up the pipeline. They run at its end, beside it, or when you ask for them.
+- Uploads need not hold up the pipeline. They run at its end, beside it, or when you ask for them.
 - Places can have limits. Then the oldest results make room for new ones.
 
 The package is new and may still change. It is tested with the S3 server [versitygw](https://github.com/versity/versitygw), with GitHub's releases and with the cache of GitHub Actions, but not yet with Amazon S3 or Cloudflare R2.
@@ -13,6 +13,7 @@ The package is new and may still change. It is tested with the S3 server [versit
 
 ```r
 pak::pak("noamross/tarchive")
+# already built, from r-universe: install.packages("tarchive", repos = c("https://noamross.r-universe.dev", getOption("repos")))
 # for S3:       install.packages("paws.storage")
 # for releases: install.packages("gh")
 ```
@@ -30,6 +31,8 @@ tar_option_set(
 )
 ```
 
+`cas_s3()` needs a bucket that exists. It takes credentials from `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` or from a profile in `~/.aws` or from the machine's role. For Amazon, the region comes from `AWS_REGION` or the profile. For another service, give its address as `endpoint =`.
+
 `tar_make()` works as before. **For files that you edit yourself, keep the normal store:**
 
 ```r
@@ -38,7 +41,7 @@ tar_target(data_file, "data.csv", format = "file", repository = "local")
 
 Otherwise targets does not notice your edits, and can write the old version over them. This is so in every content-addressed store of targets, also in its own. Files that a target makes are stored like other results, but a target cannot return a folder.
 
-To share the results, commit the file `_targets/meta/meta`: it says which result belongs to which code. Whoever has your code, this file and access to the bucket gets every finished result without building it.
+To share the results, commit the file `_targets/meta/meta`: it says which result belongs to which code. First check with `cas_status()` that the bucket has all of them. Whoever has your code, this file and access to the bucket gets every finished result without building it.
 
 | Place | Who can use it | What you need | Good to know |
 |---|---|---|---|
@@ -53,14 +56,16 @@ Name the nearest place first. A place that you cannot use where you are is left 
 
 | `upload =` | Results are sent | For |
 |---|---|---|
-| `"after"` (default) | at the end of `tar_make()`, also if a target failed | most projects |
+| `"after"` (default after a `cas_local()`) | at the end of `tar_make()`, also if a target failed | most projects |
 | `"background"` | by another process while the pipeline works, the rest at the end | long runs, large results |
 | `"now"` | inside each target, which waits for it | workers on several computers, machines that can stop at any moment |
 | `"manual"` | when you call `cas_push()` | slow or metered connections |
 
-What could not be sent stays on a list, for example without a network or without credentials. The end of the next run or `cas_push()` sends it. `cas_status()` shows what each place has.
+`"after"`, `"background"` and `"manual"` need `cas_local()` as the first place, where results wait. Without it, the default is `"now"`.
 
-**With workers on other computers, set `upload = "now"`.** They look for results of other targets as soon as they need them. Their own results they send at once in any case. They need the same access as the pipeline. If a worker cannot send a result, its target fails, because the result would be lost.
+With `cas_local()` first, what could not be sent stays on a list, for example without a network or without credentials. `cas_push()` sends it, and so does the end of the next run, except with `upload = "manual"`. `cas_status()` shows what each place has.
+
+**With workers on other computers, set `upload = "now"`.** They look for results of other targets as soon as they need them. Their own results they send at once in any case. They need the same access as the pipeline. If a worker cannot send a result to any other place, its target fails, because the result would be lost.
 
 ## In GitHub Actions
 
@@ -69,7 +74,7 @@ permissions:
   contents: write # only for cas_release()
 steps:
   # ... check out, install R and the packages ...
-  - uses: actions/github-script@v8 # only for cas_actions_cache()
+  - uses: actions/github-script@v9 # only for cas_actions_cache()
     with:
       script: |
         for (const name of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN'])
@@ -103,7 +108,7 @@ By hand:
 folder <- tarchive::cas_local("~/targets-cas")
 tarchive::cas_purge(folder) # shows what no target uses any more
 tarchive::cas_purge(folder, dry_run = FALSE) # deletes it
-# tarchive::cas_purge(folder, max_days = 30) only what was not used for 30 days
+# tarchive::cas_purge(folder, max_days = 30) # shows only what was not used for 30 days
 ```
 
 If other projects or branches use the same place, name their stores in `keep`. Limits know only the pipeline that is running, so make them generous in a place that several share.

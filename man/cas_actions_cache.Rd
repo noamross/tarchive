@@ -18,7 +18,7 @@ the layer is left out.
 GitHub shows the address and the token of the cache only to actions, not to
 \code{run} steps. This step passes them on. Put it before the step that runs R:
 
-\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{- uses: actions/github-script@v8
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{- uses: actions/github-script@v9
   with:
     script: |
       for (const name of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN'])
