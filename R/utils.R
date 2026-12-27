@@ -58,3 +58,6 @@ format_size <- function(bytes) {
 bullets <- function(text, bullet = "x") {
   rlang::set_names(gsub("([{}])", "\\1\\1", text), rep(bullet, length(text)))
 }
+
+# The hashes that targets gives to results
+is_hash <- function(x) grepl("^[0-9a-f]{16}$", x)

@@ -29,6 +29,7 @@
 | 2026-12-25 | A downloaded file is checked against its hash. | proposed | `cas_download()` |
 | 2026-12-25 | Only single files, no folders. | proposed | `cas_upload()` |
 | 2026-12-25 | More than 20 keys in S3 are looked up by listing the folder of the bucket, fewer one by one. | proposed | `s3_has()` |
+| 2026-12-26 | The text for {targets} holds `exists` as well as `list`. {targets} 1.12.1 leaves `exists` out beside `list`, but calls it for results that were stored with other layers, and stopped with `'what' must be a function or character string`. So `cue = tar_cue(repository = FALSE)`, which the help recommends for a change of layers, did not work. The text is new, so pipelines that already use this package build once more. | proposed | `tar_cas_layered()` |
 
 ## Open questions
 
@@ -40,3 +41,5 @@
 | 2026-12-25 | Does it work with Amazon S3 and Cloudflare R2? | one run each with a test bucket | only versitygw is tested | maintainer: needs accounts |
 | 2026-12-25 | Read results ahead, several at a time? | {mirai} for downloads as well; one at a time, as {targets} asks | reading 40 files of 2 kB one by one took 2.6 s with 50 ms per round trip | later |
 | 2026-12-25 | How does {relic} fit in? | a layer; another way to name versions of the metadata | not looked at yet | later |
+| 2026-12-26 | Report the missing `exists` to {targets}? | an issue: use `key %in% list(keys = key)` where `exists` is empty; leave it, as this package works around it | `targets:::store_has_correct_hash.tar_repository_cas()` of version 1.12.1 | maintainer |
+| 2026-12-26 | Take over a store that was built without this package, so that nobody has to build a long pipeline again? | a function that puts the files of `_targets/objects` into the layers under the hashes that the metadata names, and changes `repository` there; build once more, as now | the hashes are the same, and with `tar_cue(repository = FALSE)` {targets} then looks for them in the layers (read from the code, not tried) | maintainer |
