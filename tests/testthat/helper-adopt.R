@@ -39,3 +39,20 @@ every_kind <- rlang::expr(list(
   tar_target(total, sum(part) + nrow(frame))
 ))
 csv <- \(a) write.csv(data.frame(a = a), "data.csv", row.names = FALSE)
+
+# All messages as one line, so that the width of the console does not matter
+said <- function(code) {
+  messages <- testthat::capture_messages(code)
+  gsub("\\s+", " ", paste(messages, collapse = " "))
+}
+# A first layer that is not a folder
+bucket <- function(s3, ...) {
+  rlang::expr(tarchive::tar_cas_layered(
+    tarchive::cas_s3("store", endpoint = !!s3$endpoint),
+    !!!rlang::exprs(...)
+  ))
+}
+change_lines <- function(change) {
+  writeLines(change(meta_lines()), "_targets/meta/meta")
+}
+changed_rows <- \(before) which(meta_lines() != before)

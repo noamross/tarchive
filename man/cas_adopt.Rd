@@ -47,8 +47,12 @@ changed.
 \code{\link[=cas_push]{cas_push()}}.
 \item If you commit \verb{_targets/meta/meta}, commit it again. Other copies of the
 project can go on with the changed file.
-\item \verb{_targets/objects} can be deleted:
-\code{unlink("_targets/objects", recursive = TRUE)}.
+\item The files that were taken over can be deleted from \verb{_targets/objects}.
+Keep what \code{cas_adopt()} returns, \code{taken <- cas_adopt(dry_run = FALSE)},
+and later call
+\code{unlink(file.path("_targets/objects", taken$name[taken$adopted]))}.
+Delete the whole folder only if the message says so: targets with
+\code{repository = "local"} have their only copy there.
 }
 
 A result is left out if its file is missing or has changed, if its target
@@ -64,7 +68,8 @@ The file as it was is copied to
 
 If the first layer is not a \code{\link[=cas_local]{cas_local()}}, the results are sent one by one
 inside this call, which can take hours. If that fails, the metadata does not
-change.
+change, and the next call sends only what is missing. A layer that cannot be
+used then gets nothing, and the message names it.
 }
 \examples{
 \dontrun{

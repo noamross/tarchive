@@ -228,6 +228,10 @@ test_that("a second call changes nothing", {
   before <- bytes()
   expect_message(result <- cas_adopt(dry_run = FALSE), "nothing to take over")
   expect_false(any(result$adopted))
+  expect_equal(
+    unique(result$reason),
+    "already in the layers of its target"
+  )
   expect_equal(bytes(), before)
 })
 
@@ -255,4 +259,232 @@ test_that("it stops while the pipeline seems to run", {
   # Another process has the number of one that has ended.
   process("2000-01-01 00:00:00.000000")
   expect_equal(sum(adopt()$adopted), 2)
+})
+
+test_that("a session without UTF-8 keeps every byte of the metadata", {
+  local_project()
+  text <- strrep("\u00e4\u00f6\u00fc", 200)
+  old_pipeline(rlang::expr(list(
+    tar_target(one, {
+      warning(!!text)
+      1
+    }),
+    tar_target(two, one + 1)
+  )))
+  change_to(two_targets)
+  before <- readBin("_targets/meta/meta", "raw", 1e6)
+  result <- callr::r(
+    \() suppressMessages(tarchive::cas_adopt(dry_run = FALSE)),
+    env = c(callr::rcmd_safe_env(), LC_ALL = "C", TAR_ASK = "false")
+  )
+  expect_equal(sum(result$adopted), 2)
+  after <- readBin("_targets/meta/meta", "raw", 1e6)
+  repository <- targets::tar_manifest(fields = "repository")$repository[[1]]
+  longer <- nchar(repository) - nchar("local")
+  expect_length(after, length(before) + 2 * longer)
+  expect_equal(utils::tail(after, 8), utils::tail(before, 8))
+})
+
+test_that("a write that stops half-way leaves the metadata as they were", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  before <- meta_lines()
+  write <- get("write_bytes", asNamespace("tarchive"))
+  for (short in c("^[.]meta-", "before-cas_adopt")) {
+    local_mocked_bindings(write_bytes = \(x, file) {
+      if (grepl(short, basename(file))) {
+        x <- utils::head(x, 10)
+      }
+      write(x, file)
+    })
+    expect_error(adopt(dry_run = FALSE), "Could not write")
+    expect_equal(meta_lines(), before)
+    expect_length(list.files("_targets/meta", "^[.]meta-", all.files = TRUE), 0)
+  }
+})
+
+test_that("the whole folder of objects is only to be deleted if nothing else is in it", {
+  local_project()
+  targets <- quote(list(
+    tar_target(one, 1),
+    tar_target(kept, 2, repository = "local")
+  ))
+  old_pipeline(targets)
+  change_to(targets)
+  text <- said(cas_adopt(dry_run = FALSE))
+  expect_match(text, "must stay.*kept")
+  expect_no_match(text, "recursive = TRUE")
+})
+
+test_that("later layers that did not get results are named", {
+  s3 <- local_s3()
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets, bucket(s3, tarchive::cas_local("gone/far")))
+  text <- said(cas_adopt(dry_run = FALSE))
+  expect_match(text, "did not get.*gone/far")
+  expect_no_match(text, "cas_push")
+})
+
+test_that("targets with a file format that are taken over are named", {
+  local_project()
+  targets <- quote(list(
+    tar_target(
+      mine,
+      {
+        writeLines("a", "mine.txt")
+        "mine.txt"
+      },
+      format = "file"
+    ),
+    tar_target(one, 1)
+  ))
+  old_pipeline(targets)
+  change_to(targets)
+  expect_match(said(cas_adopt()), "mine.*repository = \"local\"")
+  expect_match(said(cas_adopt(dry_run = FALSE)), "mine.*repository = \"local\"")
+})
+
+test_that("it stops if the pipeline runs or the metadata change while it copies", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  keep <- get("local_keep", asNamespace("tarchive"))
+  before <- meta_lines()
+  local_mocked_bindings(local_keep = \(...) {
+    write(before[[2]], "_targets/meta/meta", append = TRUE)
+    keep(...)
+  })
+  expect_error(adopt(dry_run = FALSE), "has changed")
+  expect_equal(meta_lines(), c(before, before[[2]], before[[2]]))
+
+  writeLines(before, "_targets/meta/meta")
+  other <- callr::r_bg(\() Sys.sleep(60))
+  withr::defer(other$kill())
+  time <- ps::ps_create_time(ps::ps_handle(other$get_pid()))
+  local_mocked_bindings(local_keep = \(...) {
+    writeLines(
+      c(
+        "name|value",
+        paste0("pid|", other$get_pid()),
+        paste0("created|", format(time, "%Y-%m-%d %H:%M:%OS6", tz = "UTC"))
+      ),
+      "_targets/meta/process"
+    )
+    keep(...)
+  })
+  expect_error(adopt(dry_run = FALSE), "running")
+  expect_equal(meta_lines(), before)
+})
+
+test_that("after a failure, the metadata are unchanged and only what is missing is sent", {
+  s3 <- local_s3()
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets, bucket(s3))
+  before <- meta_lines()
+  send <- get("send_file", asNamespace("tarchive"))
+  n <- 0
+  local_mocked_bindings(send_file = \(...) {
+    n <<- n + 1
+    if (n == 2) "no luck" else send(...)
+  })
+  expect_error(adopt(dry_run = FALSE), "no luck")
+  expect_equal(meta_lines(), before)
+  expect_length(list.files(s3$folder), 1)
+
+  local_mocked_bindings(send_file = send)
+  expect_match(said(cas_adopt(dry_run = FALSE)), "Sending 1 result ")
+  expect_setequal(list.files(s3$folder), keys_of())
+})
+
+test_that("the metadata are written only after all results are in the folder", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  before <- meta_lines()
+  keep <- get("local_keep", asNamespace("tarchive"))
+  n <- 0
+  local_mocked_bindings(local_keep = \(...) {
+    n <<- n + 1
+    if (n == 2) stop("no room") else keep(...)
+  })
+  expect_error(adopt(dry_run = FALSE), "no room")
+  expect_equal(meta_lines(), before)
+})
+
+test_that("only the last row of a result and of a pattern changes", {
+  local_project()
+  targets <- quote(list(
+    tar_target(x, 1:2),
+    tar_target(part, x, pattern = map(x))
+  ))
+  old_pipeline(targets)
+  change_to(targets)
+  change_lines(\(lines) {
+    c(lines, grep("^(x|part)[|]", lines, value = TRUE))
+  })
+  before <- meta_lines()
+  adopt(dry_run = FALSE)
+  last <- \(name) max(grep(paste0("^", name, "[|]"), before))
+  branches <- grep("^part_", before)
+  expect_setequal(changed_rows(before), c(last("x"), last("part"), branches))
+})
+
+test_that("a pattern without a branch that is taken over stays as it is", {
+  local_project()
+  targets <- quote(list(
+    tar_target(x, 1:2),
+    tar_target(there, x, pattern = map(x)),
+    tar_target(gone, x * 10, pattern = map(x))
+  ))
+  old_pipeline(targets)
+  change_to(targets)
+  unlink(list.files("_targets/objects", "^gone_", full.names = TRUE))
+  before <- meta_lines()
+  adopt(dry_run = FALSE)
+  name <- sub("[|].*", "", before[changed_rows(before)])
+  expect_true("there" %in% name)
+  expect_false(any(startsWith(name, "gone")))
+})
+
+test_that("a result with an error is left out, although it has a hash", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  # The column of errors is the last one.
+  change_lines(\(lines) sub("^(one[|].*)$", "\\1boom", lines))
+  result <- adopt()
+  expect_equal(
+    reasons(result),
+    c(one = "failed or never finished", two = NA)
+  )
+})
+
+test_that("the metadata file is replaced, not written into", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  before <- meta_lines()
+  expect_true(file.link("_targets/meta/meta", "same-file"))
+  adopt(dry_run = FALSE)
+  expect_equal(readLines("same-file"), before)
+})
+
+test_that("rows that do not look as expected stop it", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  lines <- meta_lines()
+  # {targets} reads both as before, the text of the rows is not what is looked for.
+  for (line in list(
+    sub("[|]local[|]", "|\"local\"|", lines),
+    sub("^one[|]", "\"one\"|", lines)
+  )) {
+    writeLines(line, "_targets/meta/meta")
+    before <- bytes("_targets/meta")
+    expect_error(adopt(dry_run = FALSE), "does not look as expected")
+    expect_equal(bytes("_targets/meta"), before)
+  }
 })

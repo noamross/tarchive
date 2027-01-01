@@ -32,8 +32,9 @@
 | 2026-12-26 | The text for {targets} holds `exists` as well as `list`. {targets} 1.12.1 leaves `exists` out beside `list`, but calls it for results that were stored with other layers, and stopped with `'what' must be a function or character string`. So `cue = tar_cue(repository = FALSE)`, which the help recommends for a change of layers, did not work. The text is new, so pipelines that already use this package build once more. | proposed | `tar_cas_layered()` |
 | 2027-01-01 | `cas_adopt()` changes the column `repository` of `meta/meta` itself, because {targets} has no function for this. Only the last row of each result and of its pattern changes, and a copy is kept. | proposed | `write_repository()` |
 | 2027-01-01 | `cas_adopt()` reads the layers from `tar_manifest()`. It does not read `upload`: results for later layers go on the list, and the next run or `cas_push()` sends them as the definition says. | proposed | `R/cas_adopt.R` |
-| 2027-01-01 | Without a folder as the first layer, `cas_adopt()` sends the results one by one and says so first. Metadata changes only after all are sent. | proposed | `R/cas_adopt.R` |
+| 2027-01-01 | Without a folder as the first layer, `cas_adopt()` sends the results one by one and says so first. It sends only what a layer does not have, and names layers that cannot be used. Metadata changes only after all are sent. | proposed | `R/cas_adopt.R` |
 | 2027-01-01 | A pipeline counts as running as in {targets}: the process in `meta/process` exists and started at the recorded time. This needs {ps}, which {targets} already imports. | proposed | `is_running()` |
+| 2027-01-01 | `cas_adopt()` takes over targets with a file format also without `repository = "local"`, and names them, because they can be input files. | proposed | `R/cas_adopt.R` |
 
 ## Open questions
 
