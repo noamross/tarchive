@@ -317,14 +317,14 @@ send_now <- function(groups, layers, target, keys, files, sizes) {
 why_left_out <- function(result, in_pipeline, repository, file) {
   if (!in_pipeline) {
     "not in the pipeline any more"
+  } else if (!is.na(result$error) || !is_hash(result$data)) {
+    "failed or never finished"
   } else if (identical(result$repository, repository)) {
     "already in the layers of its target"
   } else if (!identical(result$repository, "local")) {
     "the metadata names another repository than local"
   } else if (is.null(repository)) {
     "its target does not use tar_cas_layered()"
-  } else if (!is.na(result$error) || !is_hash(result$data)) {
-    "failed or never finished"
   } else if (is.na(file) || dir.exists(file)) {
     "a folder or several files"
   } else if (!file.exists(file)) {

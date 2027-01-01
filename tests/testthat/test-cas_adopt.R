@@ -235,6 +235,22 @@ test_that("a second call changes nothing", {
   expect_equal(bytes(), before)
 })
 
+test_that("a target that failed later is not called stored", {
+  local_project()
+  old_pipeline(two_targets)
+  change_to(two_targets)
+  adopt(dry_run = FALSE)
+  change_to(quote(list(tar_target(one, 1), tar_target(two, stop("broken")))))
+  expect_error(make(), "broken")
+  expect_equal(
+    reasons(adopt())[c("one", "two")],
+    c(
+      one = "already in the layers of its target",
+      two = "failed or never finished"
+    )
+  )
+})
+
 test_that("it stops while the pipeline seems to run", {
   local_project()
   old_pipeline(two_targets)
