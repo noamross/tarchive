@@ -261,13 +261,27 @@ is_running <- function(store) {
   if (length(pid) != 1 || is.na(pid) || pid == Sys.getpid()) {
     return(FALSE)
   }
-  started <- tryCatch(
-    ps::ps_create_time(ps::ps_handle(pid)),
-    error = \(e) NULL
-  )
-  !is.null(started) &&
-    format(started, "%Y-%m-%d %H:%M:%OS6", tz = "UTC") %in%
-      process$value[process$name == "created"]
+  created <- process$value[process$name == "created"]
+  alive <- function() {
+    started <- tryCatch(
+      ps::ps_create_time(ps::ps_handle(pid)),
+      error = \(e) NULL
+    )
+    !is.null(started) &&
+      format(started, "%Y-%m-%d %H:%M:%OS6", tz = "UTC") %in% created
+  }
+  # Windows still lists a process that has just ended, above all while an object in this session
+  # refers to it, as that of callr after tar_make().
+  for (i in 1:20) {
+    if (!alive()) {
+      return(FALSE)
+    }
+    if (i == 1) {
+      gc()
+    }
+    Sys.sleep(0.1)
+  }
+  TRUE
 }
 
 # Sends the results of `groups`, rows with the same layers, to the layers that do not have them.
