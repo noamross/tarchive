@@ -14,6 +14,7 @@ The package is new and may still change. It is tested with the S3 server [versit
 ```r
 pak::pak("noamross/tarchive")
 # already built, from r-universe: install.packages("tarchive", repos = c("https://noamross.r-universe.dev", getOption("repos")))
+# pak also installs what targets needs on Linux; with install.packages() first: apt-get install libglpk40
 # for S3:       install.packages("paws.storage")
 # for releases: install.packages("gh")
 ```
