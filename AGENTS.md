@@ -20,6 +20,7 @@ R package: content-addressed stores for {targets} in layers (folder, S3, GitHub 
 | `R/uploader.R` | what happens at the start and at the end of `tar_make()`, and the process beside it |
 | `R/queue.R`, `R/cas_push.R` | the list of what waits, and sending it |
 | `R/cas_status.R`, `R/cas_purge.R` | look at layers, delete from them |
+| `R/cas_adopt.R` | take over the results of a pipeline that ran without this package |
 | `R/transfer.R` | time limits, new attempts after faults, and the requests that no package makes |
 | `tests/testthat/` | one file for each file in `R/`; servers and pipelines in `helper-*.R`; messages in `_snaps/` |
 | `.github/services/` | a pipeline that tries GitHub's stores for real |

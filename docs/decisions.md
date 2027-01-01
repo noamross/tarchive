@@ -30,6 +30,10 @@
 | 2026-12-25 | Only single files, no folders. | proposed | `cas_upload()` |
 | 2026-12-25 | More than 20 keys in S3 are looked up by listing the folder of the bucket, fewer one by one. | proposed | `s3_has()` |
 | 2026-12-26 | The text for {targets} holds `exists` as well as `list`. {targets} 1.12.1 leaves `exists` out beside `list`, but calls it for results that were stored with other layers, and stopped with `'what' must be a function or character string`. So `cue = tar_cue(repository = FALSE)`, which the help recommends for a change of layers, did not work. The text is new, so pipelines that already use this package build once more. | proposed | `tar_cas_layered()` |
+| 2027-01-01 | `cas_adopt()` changes the column `repository` of `meta/meta` itself, because {targets} has no function for this. Only the last row of each result and of its pattern changes, and a copy is kept. | proposed | `write_repository()` |
+| 2027-01-01 | `cas_adopt()` reads the layers from `tar_manifest()`. It does not read `upload`: results for later layers go on the list, and the next run or `cas_push()` sends them as the definition says. | proposed | `R/cas_adopt.R` |
+| 2027-01-01 | Without a folder as the first layer, `cas_adopt()` sends the results one by one and says so first. Metadata changes only after all are sent. | proposed | `R/cas_adopt.R` |
+| 2027-01-01 | A pipeline counts as running as in {targets}: the process in `meta/process` exists and started at the recorded time. This needs {ps}, which {targets} already imports. | proposed | `is_running()` |
 
 ## Open questions
 
@@ -42,4 +46,4 @@
 | 2026-12-25 | Read results ahead, several at a time? | {mirai} for downloads as well; one at a time, as {targets} asks | reading 40 files of 2 kB one by one took 2.6 s with 50 ms per round trip | later |
 | 2026-12-25 | How does {relic} fit in? | a layer; another way to name versions of the metadata | not looked at yet | later |
 | 2026-12-26 | Report the missing `exists` to {targets}? | an issue: use `key %in% list(keys = key)` where `exists` is empty; leave it, as this package works around it | `targets:::store_has_correct_hash.tar_repository_cas()` of version 1.12.1 | maintainer |
-| 2026-12-26 | Take over a store that was built without this package, so that nobody has to build a long pipeline again? | [issue 5](https://github.com/noamross/tarchive/issues/5): a function in 0.2, or a recipe | tried with a small pipeline: nothing was built again, and another computer could go on | maintainer |
+| 2026-12-26 | Take over a store that was built without this package, so that nobody has to build a long pipeline again? | [issue 5](https://github.com/noamross/tarchive/issues/5): a function in 0.2, or a recipe | tried with a small pipeline: nothing was built again, and another computer could go on. Answered 2027-01-01 by the new function `cas_adopt()` | maintainer |
