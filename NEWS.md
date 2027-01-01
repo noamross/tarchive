@@ -1,3 +1,7 @@
+# tarchive (development version)
+
+* `cas_adopt()` takes over the results of a pipeline that ran without tarchive: it puts them into the layers and changes the metadata, so that nothing is built again.
+
 # tarchive 0.1.0
 
 First release.

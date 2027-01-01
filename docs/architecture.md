@@ -37,6 +37,10 @@ It does neither if the file `meta/process` in the store names another process. T
 
 {targets} asks once per process which keys exist (`cas_exists()`). It asks the first layer, then the next one for what is missing. It leaves out the hashes of whole patterns, which {targets} asks for although no layer has a file for them. So a pipeline that has everything in the first folder needs no connection. Files that it finds in the first folder get a new time, which counts as use for limits. `cas_download()` takes the first copy that it finds, compares its hash with the key, and keeps a copy in the first layer.
 
+## Taking over an ordinary store
+
+`cas_adopt()` reads the layers from `tar_manifest()` of the script, and the results from the metadata. It stores the files under their hashes as `cas_upload()` does, but without sending them from a folder to the later layers: they go on the list. Last, it copies `meta/meta` and changes the column `repository` in the copy that {targets} reads. This file is internal to {targets}; tried with version 1.12.1.
+
 ## Where files come from
 
 | Path | Made by | From |
@@ -44,6 +48,7 @@ It does neither if the file `meta/process` in the store names another process. T
 | `man/`, `NAMESPACE` | `devtools::document()` | comments in `R/` |
 | `<store>/cas/` in a user's project | `cas_upload()`, `cas_download()` | results |
 | `<store>/tarchive/` in a user's project | `queue_define()`, `queue_add()` | the definition of the layers, results that wait |
+| `<store>/meta/meta-before-cas_adopt-<time>` in a user's project | `cas_adopt()` | `meta/meta` |
 
 ## Services in the tests
 

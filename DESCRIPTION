@@ -1,6 +1,6 @@
 Package: tarchive
 Title: Layered Content-Addressed Stores for 'targets' Pipelines
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R:
     person("Noam", "Ross", , "571752+noamross@users.noreply.github.com", role = c("aut", "cre"))
 Description: Keeps the results of 'targets' pipelines under their hash in one
@@ -19,6 +19,7 @@ Imports:
     httr2 (>= 1.1.0),
     jsonlite,
     mirai (>= 2.7.0),
+    ps,
     rlang,
     secretbase,
     targets (>= 1.11.0)

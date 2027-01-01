@@ -14,6 +14,7 @@ The package is new and may still change. It is tested with the S3 server [versit
 ```r
 pak::pak("noamross/tarchive")
 # already built, from r-universe: install.packages("tarchive", repos = c("https://noamross.r-universe.dev", getOption("repos")))
+# pak also installs what targets needs on Linux; with install.packages() first: apt-get install libglpk40
 # for S3:       install.packages("paws.storage")
 # for releases: install.packages("gh")
 ```
@@ -51,6 +52,17 @@ To share the results, commit the file `_targets/meta/meta`: it says which result
 | `cas_actions_cache()` | runs of GitHub Actions in the same repository | one more step in the workflow | GitHub [deletes](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy) what was not used for 7 days, and takes 200 new results per minute. More of them wait. |
 
 Name the nearest place first. A place that you cannot use where you are is left out with a message, so the same definition works on your computer, for a colleague without credentials and in GitHub Actions.
+
+## Start with a pipeline that has already run
+
+A pipeline that has run without tarchive keeps its results in `_targets/objects`. To move them into the layers without building them again, put `tar_cas_layered()` into `_targets.R`, set `repository = "local"` for your input files, and do not run `tar_make()` yet. Then:
+
+```r
+tarchive::cas_adopt() # says what it would do
+tarchive::cas_adopt(dry_run = FALSE) # does it
+```
+
+`?cas_adopt` says what is left out, and what to do afterwards.
 
 ## When results are sent
 
